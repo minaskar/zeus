@@ -105,9 +105,11 @@ class GaussianMove:
 
         mean = np.mean(X, axis=0)
         if self.cov is None:
-            cov = np.cov(X, rowvar=False)
+            # np.cov returns a scalar for ndim=1; multivariate_normal
+            # needs a 2D covariance matrix.
+            cov = np.atleast_2d(np.cov(X, rowvar=False))
         else:
-            cov = self.cov
+            cov = np.atleast_2d(self.cov)
 
         if not self.tune:
             mu = self.mu0
@@ -286,7 +288,9 @@ class RandomMove:
         """
 
         directions = np.random.normal(0.0, 1.0, size=X.shape)
-        directions /= np.linalg.norm(directions, axis=0)
+        # Normalise each walker's direction vector (axis=1), not each
+        # parameter dimension across walkers.
+        directions /= np.linalg.norm(directions, axis=1, keepdims=True)
 
         if not self.tune:
             mu = self.mu0
